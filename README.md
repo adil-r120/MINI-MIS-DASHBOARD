@@ -92,7 +92,7 @@ streamlit run dashboard.py -- --output path/to/output
 - **TDS:** Computed on SAP `Net Amount`, rounded half-up to the nearest rupee (`Sales`: `0%, 2%`; `Purchase`: `0%, 0.1%, 1%, 2%, 10%`).
 - **Pre-July Open Invoices & Month-End Cutoff:** Pre-July invoices are treated as open on `2026-07-01`. Partially settled invoices remain at full `Gross Amount` in `receivables_outstanding` / `payables_outstanding` until fully settled (net of TDS) by Tally vouchers dated $\le$ month-end.
 - **Unreconciled Bank Lines:** `unreconciled_count` and `unreconciled_amount` sum absolute amounts of bank lines in the month lacking a confirmed `tally` $\leftrightarrow$ `bank` link to a Tally voucher dated $\le$ month-end.
-- See [ARCHITECTURE.md](docs/ARCHITECTURE.md), [DESIGN_NOTE.md](docs/DESIGN_NOTE.md), [ASSUMPTIONS.md](docs/ASSUMPTIONS.md), and [RULE_ENGINE.md](docs/RULE_ENGINE.md) for full details.
+- See [DESIGN_NOTE.pdf](DESIGN_NOTE.pdf) for database schema, indexing, and production scaling details.
 
 ## Automated Testing & Validation Results
 

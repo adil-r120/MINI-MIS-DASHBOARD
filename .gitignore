@@ -1,7 +1,7 @@
 # Company-provided confidential assignment brief & datasets
 Zenalyst_Take-home_Mini_MIS_Dashboard.pdf
 *.pdf
-!docs/DESIGN_NOTE.pdf
+!DESIGN_NOTE.pdf
 Zenalyst_MIS_Assignment_Data/
 1_add_to_candidate_data_folder/
 
@@ -16,9 +16,6 @@ compiled_rules.json
 
 # Confidential local analysis & checksums
 *.sha256
-docs/DATA_ANALYSIS.md
-docs/PHASE_*_REPORT.md
-docs/INTERVIEW_PREPARATION.md
 
 # Secrets & environment files
 .env
