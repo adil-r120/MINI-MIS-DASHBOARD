@@ -7,7 +7,6 @@ import sys
 from pathlib import Path
 
 import altair as alt
-import pandas as pd
 import streamlit as st
 
 from mini_mis.dashboard.components import (
@@ -106,7 +105,13 @@ def render_dashboard(output_dir: Path | None = None) -> None:
             border: 1px solid #E2E8F0;
             border-left: 3px solid #1D4ED8;
             border-radius: 6px;
-            padding: 12px 16px;
+            padding: 14px 16px;
+            min-height: 112px;
+            height: 100%;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
             transition: border-color 0.15s ease;
         }
         div[data-testid="stMetric"]:hover {
@@ -118,16 +123,21 @@ def render_dashboard(output_dir: Path | None = None) -> None:
             font-size: 0.78rem;
             font-weight: 600;
             letter-spacing: 0.02em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         div[data-testid="stMetricValue"] {
             color: #0F172A;
-            font-size: 1.32rem;
+            font-size: clamp(1.02rem, 1.3vw, 1.26rem);
             font-weight: 700;
             font-variant-numeric: tabular-nums;
+            white-space: nowrap;
         }
         div[data-testid="stMetricDelta"] {
-            font-size: 0.78rem;
+            font-size: 0.76rem;
             font-variant-numeric: tabular-nums;
+            white-space: nowrap;
         }
         h1 {
             font-size: 1.75rem !important;
@@ -195,7 +205,7 @@ def render_dashboard(output_dir: Path | None = None) -> None:
         )
 
     # Balanced 4x2 KPI grid with MoM context
-    r1_c1, r1_c2, r1_c3, r1_c4 = st.columns(4)
+    r1_c1, r1_c2, r1_c3, r1_c4 = st.columns(4, gap="medium")
     r1_c1.metric(
         "Revenue",
         format_inr(m["revenue"]),
@@ -224,7 +234,7 @@ def render_dashboard(output_dir: Path | None = None) -> None:
         help="Balance on the last bank transaction of the month",
     )
 
-    r2_c1, r2_c2, r2_c3, r2_c4 = st.columns(4)
+    r2_c1, r2_c2, r2_c3, r2_c4 = st.columns(4, gap="medium")
     r2_c1.metric(
         "Receivables Outstanding",
         format_inr(m["receivables_outstanding"]),
@@ -261,6 +271,14 @@ def render_dashboard(output_dir: Path | None = None) -> None:
         delta_color="inverse",
         help="Sum of absolute amounts of unreconciled bank lines in the month",
     )
+
+    with st.expander("Metric Definitions & Accounting Conventions", expanded=False):
+        st.markdown(
+            "- **Revenue / Expenses:** Net amount (excluding GST) of SAP Sales / Purchase invoices posted in the month.\n"
+            "- **Net Cash Flow & Closing Bank Balance:** Monthly bank credits minus debits, and closing balance on the month's final bank line.\n"
+            "- **Receivables / Payables Outstanding:** Full gross amount of open invoices posted on or before month-end that are not yet fully settled (net of TDS) by Tally vouchers dated on or before month-end.\n"
+            "- **Unreconciled Bank Lines:** Bank transactions in the month with no confirmed link to Tally by month-end."
+        )
 
     st.divider()
     st.subheader("Historical Financial Trends (All Available Months)")
@@ -370,7 +388,8 @@ def render_dashboard(output_dir: Path | None = None) -> None:
                 size=alt.condition(alt.datum.Month == selected_label, alt.value(120), alt.value(55))
             )
             st.altair_chart(_style_chart((rp_line + rp_pts).properties(height=280)), use_container_width=True)
-            st.caption("Outstanding figures follow the full-gross open-invoice convention.")
+
+    st.caption("Note: Receivables & Payables Outstanding follow the full-gross open-invoice convention.")
 
     st.divider()
     st.subheader(f"Top 5 Vendors — {selected_label}")
@@ -379,46 +398,38 @@ def render_dashboard(output_dir: Path | None = None) -> None:
         if vendors_df.empty:
             st.info("No qualifying vendor purchases recorded for this month.")
         else:
-            v_left, v_right = st.columns([1.15, 1])
-            with v_left:
-                st.dataframe(
-                    vendors_df,
-                    use_container_width=True,
-                    hide_index=True,
-                    column_config={
-                        "Rank": st.column_config.NumberColumn("Rank", width="small"),
-                        "Vendor": st.column_config.TextColumn("Vendor", width="large"),
-                        "Net Purchase Amount": st.column_config.TextColumn(
-                            "Net Purchase Amount", width="medium"
-                        ),
-                    },
-                )
-            with v_right:
-                raw_vendors = m["top_5_vendors"]
-                v_chart_df = pd.DataFrame(
-                    [
-                        {"Vendor": item["vendor"], "Net Amount": float(item["net_amount"])}
-                        for item in raw_vendors
-                    ]
-                )
-                v_chart = _style_chart(
-                    alt.Chart(v_chart_df)
-                    .mark_bar(color="#1E3A5F", cornerRadiusTopRight=3, cornerRadiusBottomRight=3)
-                    .encode(
-                        x=alt.X("Net Amount:Q", title="Net Purchase (₹)", axis=alt.Axis(format="~s")),
-                        y=alt.Y("Vendor:N", sort=list(v_chart_df["Vendor"]), title=None),
-                        tooltip=["Vendor", alt.Tooltip("Net Amount:Q", format=",.2f")],
-                    )
-                    .properties(height=215)
-                )
-                st.altair_chart(v_chart, use_container_width=True)
+            raw_vendors = m["top_5_vendors"]
+            total_exp = float(m["expenses"])
+            denom = total_exp if total_exp > 0 else sum(float(i["net_amount"]) for i in raw_vendors) or 1.0
+            shares = [round((float(item["net_amount"]) / denom) * 100.0, 1) for item in raw_vendors]
+            max_share = max(shares, default=1.0) or 1.0
+            display_vendors = vendors_df.copy()
+            display_vendors["Share of Expenses"] = shares
+            st.dataframe(
+                display_vendors,
+                use_container_width=True,
+                hide_index=True,
+                height=212,
+                column_config={
+                    "Rank": st.column_config.NumberColumn("Rank", width=65, format="%d"),
+                    "Vendor": st.column_config.TextColumn("Vendor"),
+                    "Net Purchase Amount": st.column_config.TextColumn("Net Purchase Amount"),
+                    "Share of Expenses": st.column_config.ProgressColumn(
+                        "Share of Expenses",
+                        help="Vendor net purchase as a percentage of total monthly expenses",
+                        min_value=0.0,
+                        max_value=round(max_share * 1.25, 1),
+                        format="%.1f%%",
+                    ),
+                },
+            )
 
     st.divider()
     st.subheader(f"Reconciliation Exceptions — {selected_label}")
     month_exc, unresolved_exc = get_month_exceptions(data, selected_month)
     type_counts = summarize_exception_types(month_exc)
 
-    ec1, ec2, ec3, ec4, ec5 = st.columns(5)
+    ec1, ec2, ec3, ec4, ec5 = st.columns(5, gap="small")
     ec1.metric("Month Exceptions", len(month_exc))
     ec2.metric("Unmatched", type_counts["unmatched"])
     ec3.metric("Duplicate", type_counts["duplicate"])
@@ -452,20 +463,16 @@ def render_dashboard(output_dir: Path | None = None) -> None:
                 disabled=exc_df.empty,
             )
 
+        st.caption(f"Showing {len(exc_df)} of {len(month_exc)} exception(s) for {selected_label}")
         if exc_df.empty:
             st.info("No exceptions match the selected filters for this month.")
         else:
+            exc_height = min(480, 38 + 35 * len(exc_df))
             st.dataframe(
                 exc_df,
                 use_container_width=True,
                 hide_index=True,
-                column_config={
-                    "Source": st.column_config.TextColumn("Source", width="small"),
-                    "Record ID": st.column_config.TextColumn("Record ID", width="medium"),
-                    "Exception Type": st.column_config.TextColumn("Exception Type", width="medium"),
-                    "Date": st.column_config.TextColumn("Date", width="small"),
-                    "Note": st.column_config.TextColumn("Note", width="large"),
-                },
+                height=exc_height,
             )
 
     if unresolved_exc:
