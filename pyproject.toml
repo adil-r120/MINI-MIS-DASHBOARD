@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mini-mis"
+version = "0.7.0"
+description = "Zenalyst Mini MIS Dashboard — Financial Reconciliation & MIS Pipeline"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "sqlalchemy>=2.0,<3.0",
+    "pandas>=2.0,<3.0",
+    "numpy>=2.0,<3.0",
+    "altair>=5.0,<7.0",
+    "streamlit>=1.32,<2.0",
+    "pydantic>=2.0,<3.0",
+    "google-genai>=1.0,<2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+run = "mini_mis.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

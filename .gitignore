@@ -1,0 +1,43 @@
+# Company-provided confidential assignment brief & datasets
+Zenalyst_Take-home_Mini_MIS_Dashboard.pdf
+*.pdf
+!docs/DESIGN_NOTE.pdf
+Zenalyst_MIS_Assignment_Data/
+1_add_to_candidate_data_folder/
+
+# Local databases & generated financial outputs
+*.db
+*.sqlite
+*.sqlite3
+output/
+output_*/
+compiled_rules.json
+!output/.gitkeep
+
+# Confidential local analysis & checksums
+*.sha256
+docs/DATA_ANALYSIS.md
+docs/PHASE_*_REPORT.md
+docs/INTERVIEW_PREPARATION.md
+
+# Secrets & environment files
+.env
+.env.*
+!.env.example
+*api_key*
+*.pem
+*.key
+
+# Python & tooling caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
