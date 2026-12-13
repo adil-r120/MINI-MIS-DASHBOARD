@@ -1,7 +1,7 @@
 # Company-provided confidential assignment brief & datasets
 Zenalyst_Take-home_Mini_MIS_Dashboard.pdf
 *.pdf
-!DESIGN_NOTE.pdf
+!docs/DESIGN_NOTE.pdf
 Zenalyst_MIS_Assignment_Data/
 1_add_to_candidate_data_folder/
 
